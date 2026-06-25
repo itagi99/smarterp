@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI SmartERP Online — Turso + OpenRouter</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{--primary:#1a237e;--primary-light:#3949ab;--accent:#00c853;--accent-dark:#009624;--danger:#d32f2f;--warning:#f9a825;--bg:#f5f6fa;--card:#ffffff;--text:#2c3e50;--border:#e0e0e0;--shadow:0 2px 12px rgba(0,0,0,0.08);}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;}
+body{background:var(--bg);color:var(--text);overflow-x:hidden;}
+.sidebar{position:fixed;left:0;top:0;width:260px;height:100vh;background:linear-gradient(180deg,var(--primary),#0d1642);color:#fff;padding:20px 0;overflow-y:auto;z-index:100;transition:.3s;}
+.sidebar .logo{text-align:center;padding:0 20px 20px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:10px;}
+.sidebar .logo h2{font-size:18px;letter-spacing:1px;}
+.sidebar .logo span{color:var(--accent);font-size:12px;}
+.sidebar .menu-item{padding:12px 24px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:.2s;border-left:3px solid transparent;}
+.sidebar .menu-item:hover,.sidebar .menu-item.active{background:rgba(255,255,255,.08);border-left-color:var(--accent);}
+.main-content{margin-left:260px;min-height:100vh;padding:20px;}
+.header{background:var(--card);padding:16px 24px;border-radius:12px;box-shadow:var(--shadow);display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+.header h1{font-size:22px;color:var(--primary);}
+.card{background:var(--card);border-radius:12px;padding:20px;box-shadow:var(--shadow);margin-bottom:20px;}
+.grid{display:grid;gap:20px;}
+.grid-4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));}
+.grid-3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(350px,1fr));}
+.stat-card{padding:24px;border-radius:12px;color:#fff;position:relative;overflow:hidden;}
+.stat-card .icon{position:absolute;right:16px;top:16px;opacity:.3;font-size:48px;}
+.stat-card .value{font-size:32px;font-weight:700;margin:8px 0;}
+.stat-card .label{font-size:14px;opacity:.9;}
+.stat-card.blue{background:linear-gradient(135deg,#667eea,#764ba2);}
+.stat-card.green{background:linear-gradient(135deg,#11998e,#38ef7d);}
+.stat-card.orange{background:linear-gradient(135deg,#f093fb,#f5576c);}
+.stat-card.purple{background:linear-gradient(135deg,#4facfe,#00f2fe);}
+.btn{padding:10px 20px;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;transition:.2s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-light);}
+.btn-accent{background:var(--accent);color:#fff;}
+.btn-accent:hover{background:var(--accent-dark);}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-warning{background:var(--warning);color:#fff;}
+.btn-outline{background:transparent;border:2px solid var(--primary);color:var(--primary);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.table-container{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+th,td{padding:12px;text-align:left;border-bottom:1px solid var(--border);}
+th{background:var(--primary);color:#fff;font-weight:600;}
+tr:hover{background:#f8f9fa;}
+.form-group{margin-bottom:16px;}
+.form-group label{display:block;margin-bottom:6px;font-weight:600;font-size:13px;color:#555;}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:14px;transition:.2s;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--primary-light);box-shadow:0 0 0 3px rgba(57,73,171,.1);}
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:none;justify-content:center;align-items:center;padding:20px;}
+.modal-overlay.active{display:flex;}
+.modal{background:var(--card);border-radius:16px;width:100%;max-width:600px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.modal-body{padding:24px;}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;}
+.close-btn{background:none;border:none;font-size:24px;cursor:pointer;color:#999;}
+.close-btn:hover{color:#333;}
+.section-title{font-size:18px;color:var(--primary);margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid var(--accent);display:inline-block;}
+.tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.tab{padding:10px 20px;cursor:pointer;border-bottom:3px solid transparent;font-weight:600;font-size:14px;}
+.tab.active{border-bottom-color:var(--primary);color:var(--primary);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+.badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge-success{background:#e8f5e9;color:#2e7d32;}
+.badge-danger{background:#ffebee;color:#c62828;}
+.badge-warning{background:#fff3e0;color:#ef6c00;}
+.badge-info{background:#e3f2fd;color:#1565c0;}
+.search-box{position:relative;max-width:400px;}
+.search-box input{width:100%;padding:10px 14px 10px 40px;border:1px solid var(--border);border-radius:8px;}
+.search-box::before{content:"🔍";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;}
+.scanner-container{width:100%;max-width:500px;margin:0 auto;position:relative;}
+#cameraPreview{width:100%;border-radius:12px;background:#000;min-height:300px;}
+.scanner-overlay{position:absolute;inset:0;border:2px dashed var(--accent);border-radius:12px;pointer-events:none;}
+.scanner-line{position:absolute;width:100%;height:2px;background:var(--accent);animation:scan 2s linear infinite;top:0;}
+@keyframes scan{0%{top:0;}50%{top:100%;}100%{top:0;}}
+.camera-controls{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap;}
+.ai-result{background:#f0f4ff;border:1px solid #c5cae9;border-radius:12px;padding:16px;margin-top:16px;}
+.invoice-preview{background:#fff;border:1px solid #ddd;padding:24px;max-width:800px;margin:0 auto;font-family:'Courier New',monospace;}
+.invoice-header{text-align:center;margin-bottom:20px;}
+.invoice-header h2{font-size:20px;}
+.invoice-table{width:100%;margin:10px 0;}
+.invoice-table th,.invoice-table td{border:1px solid #333;padding:8px;}
+.invoice-table th{background:#f0f0f0;}
+.invoice-total{text-align:right;margin-top:20px;}
+.gst-row{display:flex;justify-content:space-between;padding:4px 0;}
+.gst-row.total{border-top:2px solid #333;font-weight:700;font-size:16px;margin-top:8px;padding-top:8px;}
+.hidden{display:none!important;}
+.mobile-toggle{display:none;position:fixed;top:10px;left:10px;z-index:200;background:var(--primary);color:#fff;border:none;padding:10px;border-radius:8px;cursor:pointer;}
+@media(max-width:900px){.sidebar{transform:translateX(-100%);}.sidebar.open{transform:translateX(0);}.main-content{margin-left:0;}.mobile-toggle{display:block;}}
+.toast{position:fixed;bottom:20px;right:20px;padding:14px 24px;border-radius:8px;color:#fff;font-weight:600;z-index:2000;transform:translateY(100px);transition:.3s;box-shadow:0 4px 12px rgba(0,0,0,.2);}
+.toast.show{transform:translateY(0);}
+.toast.success{background:var(--accent);}
+.toast.error{background:var(--danger);}
+.toast.info{background:var(--primary-light);}
+.stock-low{color:var(--danger);font-weight:700;}
+.loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.9);z-index:3000;display:none;justify-content:center;align-items:center;flex-direction:column;}
+.loading-overlay.active{display:flex;}
+.spinner{width:50px;height:50px;border:4px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.captured-image{max-width:100%;max-height:200px;border-radius:8px;border:2px solid var(--border);display:block;margin:10px auto;}
+.drop-zone{border:2px dashed var(--border);border-radius:12px;padding:40px;text-align:center;cursor:pointer;transition:.2s;background:#fafafa;}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--primary);background:#f0f4ff;}
+.drop-zone .icon{font-size:48px;color:#ccc;margin-bottom:10px;}
+.nav-section{margin-top:16px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);}
+.nav-section-title{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.5);padding:8px 24px;}
+.chart-container{position:relative;height:300px;}
+.settings-group{background:#f8f9fa;padding:16px;border-radius:8px;margin-bottom:16px;}
+.settings-group h4{margin-bottom:12px;color:var(--primary);}
+.api-status{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;}
+.api-status.connected{background:#e8f5e9;color:#2e7d32;}
+.api-status.disconnected{background:#ffebee;color:#c62828;}
+.bill-item-row{display:grid;grid-template-columns:3fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);}
+.bill-item-row.header{font-weight:700;background:#f5f5f5;padding:8px;border-radius:4px;}
+.bill-totals{background:#f8f9fa;padding:16px;border-radius:8px;margin-top:16px;}
+.bill-total-row{display:flex;justify-content:space-between;padding:6px 0;}
+.bill-total-row.grand{font-size:18px;font-weight:700;color:var(--primary);border-top:2px solid var(--primary);margin-top:8px;padding-top:8px;}
+.gst-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;}
+.gst-card{padding:16px;border-radius:8px;border:1px solid var(--border);}
+.gst-card h4{color:var(--primary);margin-bottom:8px;}
+.gst-card .value{font-size:24px;font-weight:700;}
+#setupScreen{position:fixed;inset:0;background:var(--bg);z-index:5000;display:flex;justify-content:center;align-items:center;padding:20px;}
+.setup-box{background:var(--card);border-radius:16px;padding:40px;max-width:600px;width:100%;box-shadow:var(--shadow);}
+.setup-box h2{margin-bottom:8px;color:var(--primary);}
+.setup-box p{color:#666;margin-bottom:20px;}
+.step{display:none;}
+.step.active{display:block;}
+.step-badges{display:flex;gap:8px;margin-bottom:20px;}
+.step-badge{width:32px;height:32px;border-radius:50%;background:#e0e0e0;color:#666;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;}
+.step-badge.active{background:var(--primary);color:#fff;}
+.step-badge.done{background:var(--accent);color:#fff;}
+.help-text{font-size:12px;color:#888;margin-top:4px;}
+</style>
+</head>
+<body>
+
+<!-- SETUP WIZARD -->
+<div id="setupScreen">
+  <div class="setup-box">
+    <h2>🚀 Welcome to AI SmartERP Online</h2>
+    <p>Complete your setup in 3 steps to start using your cloud ERP.</p>
+    <div class="step-badges">
+      <div class="step-badge active" id="stepBadge1">1</div>
+      <div class="step-badge" id="stepBadge2">2</div>
+      <div class="step-badge" id="stepBadge3">3</div>
+    </div>
+    <div class="step active" id="step1">
+      <h3 class="section-title">Step 1: Turso Database</h3>
+      <div class="form-group">
+        <label>Turso Database HTTPS URL</label>
+        <input type="text" id="setupTursoUrl" placeholder="https://my-db-myorg.turso.io">
+        <div class="help-text">From Turso dashboard → Database → libsql URL (use https://)</div>
+      </div>
+      <div class="form-group">
+        <label>Turso Auth Token</label>
+        <input type="password" id="setupTursoToken" placeholder="eyJ...">
+        <div class="help-text">From Turso dashboard → Settings → Generate Token</div>
+      </div>
+      <button class="btn btn-primary" onclick="testTursoSetup()">Test Connection</button>
+      <button class="btn btn-accent" onclick="goStep(2)" id="btnStep1Next" disabled>Next →</button>
+    </div>
+    <div class="step" id="step2">
+      <h3 class="section-title">Step 2: OpenRouter AI</h3>
+      <div class="form-group">
+        <label>OpenRouter API Key</label>
+        <input type="password" id="setupOpenRouterKey" placeholder="sk-or-v1-...">
+        <div class="help-text">Get free key at openrouter.ai → Keys</div>
+      </div>
+      <div class="form-group">
+        <label>AI Model</label>
+        <select id="setupAIModel">
+          <option value="google/gemini-2.5-flash-lite-preview-06-17">google/gemini-2.5-flash-lite-preview-06-17 (Fast)</option>
+          <option value="google/gemini-2.5-flash">google/gemini-2.5-flash</option>
+          <option value="openai/gpt-4.1-mini">openai/gpt-4.1-mini</option>
+          <option value="openai/gpt-4o-mini">openai/gpt-4o-mini</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="testOpenRouterSetup()">Test AI</button>
+      <button class="btn btn-accent" onclick="goStep(3)" id="btnStep2Next" disabled>Next →</button>
+    </div>
+    <div class="step" id="step3">
+      <h3 class="section-title">Step 3: Company & Database</h3>
+      <div class="form-group">
+        <label>Company Name</label>
+        <input type="text" id="setupCompany" placeholder="Your Business Name">
+      </div>
+      <div class="form-group">
+        <label>Company GSTIN</label>
+        <input type="text" id="setupGSTIN" placeholder="22AAAAA0000A1Z5">
+      </div>
+      <div class="form-group">
+        <label>State</label>
+        <input type="text" id="setupState" placeholder="e.g. Maharashtra">
+      </div>
+      <button class="btn btn-accent" onclick="initializeDatabase()">🚀 Initialize Database & Start ERP</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="appMain" style="display:none;">
+<button class="mobile-toggle" onclick="toggleSidebar()">☰ Menu</button>
+<div class="sidebar" id="sidebar">
+  <div class="logo">
+    <h2>AI SmartERP</h2>
+    <span>Cloud Powered</span>
+  </div>
+  <div class="menu-item active" onclick="showPage('dashboard')" id="nav-dashboard"><span>📊</span> Dashboard</div>
+  <div class="menu-item" onclick="showPage('scanner')" id="nav-scanner"><span>📷</span> AI Scanner</div>
+  <div class="nav-section">
+    <div class="nav-section-title">Inventory</div>
+    <div class="menu-item" onclick="showPage('products')" id="nav-products"><span>📦</span> Products</div>
+    <div class="menu-item" onclick="showPage('stock')" id="nav-stock"><span>🏭</span> Stock Journal</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">Sales</div>
+    <div class="menu-item" onclick="showPage('billing')" id="nav-billing"><span>🧾</span> Billing</div>
+    <div class="menu-item" onclick="showPage('sales')" id="nav-sales"><span>🛒</span> Invoices</div>
+    <div class="menu-item" onclick="showPage('customers')" id="nav-customers"><span>👥</span> Customers</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">Purchase</div>
+    <div class="menu-item" onclick="showPage('purchases')" id="nav-purchases"><span>🚚</span> Purchases</div>
+    <div class="menu-item" onclick="showPage('suppliers')" id="nav-suppliers"><span>🏢</span> Suppliers</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">Accounts</div>
+    <div class="menu-item" onclick="showPage('accounts')" id="nav-accounts"><span>📒</span> Ledgers</div>
+    <div class="menu-item" onclick="showPage('vouchers')" id="nav-vouchers"><span>📝</span> Vouchers</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">Reports</div>
+    <div class="menu-item" onclick="showPage('gst')" id="nav-gst"><span>💹</span> GST</div>
+    <div class="menu-item" onclick="showPage('reports')" id="nav-reports"><span>📈</span> Reports</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">System</div>
+    <div class="menu-item" onclick="showPage('settings')" id="nav-settings"><span>⚙️</span> Settings</div>
+  </div>
+</div>
+
+<div class="main-content">
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page-content">
+  <div class="header">
+    <h1>📊 Dashboard</h1>
+    <div class="api-status disconnected" id="apiStatus"><span>●</span> Turso: Checking...</div>
+  </div>
+  <div class="grid grid-4">
+    <div class="stat-card blue">
+      <div class="icon">💰</div>
+      <div class="label">Sales (Today)</div>
+      <div class="value" id="dashSalesToday">₹0.00</div>
+    </div>
+    <div class="stat-card green">
+      <div class="icon">📦</div>
+      <div class="label">Products</div>
+      <div class="value" id="dashProductCount">0</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="icon">🧾</div>
+      <div class="label">Invoices (Today)</div>
+      <div class="value" id="dashInvoicesToday">0</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="icon">⚠️</div>
+      <div class="label">Low Stock</div>
+      <div class="value" id="dashLowStock">0</div>
+    </div>
+  </div>
+  <div class="grid grid-2">
+    <div class="card">
+      <h3 class="section-title">Sales Trend (7 Days)</h3>
+      <div class="chart-container"><canvas id="salesChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3 class="section-title">Top Products</h3>
+      <div class="chart-container"><canvas id="topProductsChart"></canvas></div>
+    </div>
+  </div>
+  <div class="grid grid-2">
+    <div class="card">
+      <h3 class="section-title">Stock Alert</h3>
+      <div class="table-container">
+        <table id="dashStockTable"><thead><tr><th>Product</th><th>Stock</th><th>Min</th><th>Status</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="section-title">Recent Activity</h3>
+      <div class="recent-activity" id="recentActivity"></div>
+    </div>
+  </div>
+</div>
+
+<!-- AI SCANNER -->
+<div id="page-scanner" class="page-content hidden">
+  <div class="header"><h1>📷 AI Product Scanner</h1></div>
+  <div class="card">
+    <div class="tabs">
+      <div class="tab active" onclick="switchScanTab('upload',this)">📁 Upload Image</div>
+      <div class="tab" onclick="switchScanTab('camera',this)">📷 Camera</div>
+      <div class="tab" onclick="switchScanTab('barcode',this)">Barcode</div>
+      <div class="tab" onclick="switchScanTab('manual',this)">Manual</div>
+    </div>
+    
+    <div id="scan-upload" class="tab-content active">
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <div class="icon">📁</div>
+        <p><strong>Click to upload</strong> or drag & drop image here</p>
+        <p style="font-size:12px;color:#888;">Supports JPG, PNG, WEBP</p>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFileUpload(event)">
+      <img id="uploadedImage" class="captured-image hidden" alt="Uploaded">
+      <div class="camera-controls">
+        <button class="btn btn-primary" onclick="processUploadImage()">🤖 AI Scan Image</button>
+        <button class="btn btn-outline" onclick="clearUpload()">Clear</button>
+      </div>
+      <div class="ai-result hidden" id="uploadAIResult">
+        <h4>🤖 AI Recognition</h4>
+        <div id="uploadAIResultText"></div>
+      </div>
+    </div>
+    
+    <div id="scan-camera" class="tab-content">
+      <div class="scanner-container">
+        <video id="cameraPreview" autoplay playsinline></video>
+        <div class="scanner-overlay"><div class="scanner-line"></div></div>
+      </div>
+      <div class="camera-controls">
+        <button class="btn btn-primary" onclick="captureImage()">📸 Capture & AI Scan</button>
+        <button class="btn btn-outline" onclick="startCamera()">▶️ Start</button>
+        <button class="btn btn-outline" onclick="stopCamera()">⏹️ Stop</button>
+      </div>
+      <canvas id="captureCanvas" style="display:none;"></canvas>
+      <img id="capturedImage" class="captured-image hidden" alt="Captured">
+      <div class="ai-result hidden" id="cameraAIResult">
+        <h4>🤖 AI Recognition</h4>
+        <div id="cameraAIResultText"></div>
+      </div>
+    </div>
+    
+    <div id="scan-barcode" class="tab-content">
+      <div class="scanner-container" id="barcodeReader"></div>
+      <div class="camera-controls">
+        <button class="btn btn-primary" onclick="startBarcodeScanner()">▶️ Scan Barcode</button>
+        <button class="btn btn-outline" onclick="stopBarcodeScanner()">⏹️ Stop</button>
+      </div>
+      <div class="form-group" style="margin-top:20px;">
+        <label>Scanned Barcode</label>
+        <input type="text" id="barcodeResult" placeholder="Scan or type barcode...">
+      </div>
+      <button class="btn btn-accent" onclick="lookupBarcode()">🔍 Lookup</button>
+      <div id="barcodeLookupResult" class="ai-result hidden"></div>
+    </div>
+    
+    <div id="scan-manual" class="tab-content">
+      <div class="form-row">
+        <div class="form-group"><label>Product Name</label><input type="text" id="manualName" placeholder="Enter name"></div>
+        <div class="form-group"><label>Barcode</label><input type="text" id="manualBarcode" placeholder="Barcode"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>MRP (₹)</label><input type="number" id="manualMRP" placeholder="0.00"></div>
+        <div class="form-group"><label>Category</label><input type="text" id="manualCategory" placeholder="e.g. Grocery"></div>
+      </div>
+      <button class="btn btn-accent" onclick="saveManualProduct()">💾 Save</button>
+    </div>
+  </div>
+  
+  <div class="card hidden" id="productSaveCard">
+    <h3 class="section-title">Confirm & Save Product</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Product Name</label><input type="text" id="scanProductName"></div>
+      <div class="form-group"><label>Barcode</label><input type="text" id="scanBarcode"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Category</label><input type="text" id="scanCategory"></div>
+      <div class="form-group"><label>Unit</label><select id="scanUnit"><option>Pcs</option><option>Kg</option><option>Gram</option><option>Litre</option><option>Box</option><option>Pack</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>MRP (₹)</label><input type="number" id="scanMRP"></div>
+      <div class="form-group"><label>Purchase Price (₹)</label><input type="number" id="scanPurchasePrice"></div>
+      <div class="form-group"><label>Sale Price (₹)</label><input type="number" id="scanSalePrice"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>GST Rate (%)</label><select id="scanGSTRate"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select></div>
+      <div class="form-group"><label>HSN Code</label><input type="text" id="scanHSN" placeholder="e.g. 2106"></div>
+      <div class="form-group"><label>Opening Stock</label><input type="number" id="scanStock" value="0"></div>
+    </div>
+    <div class="form-group"><label>Description</label><textarea id="scanDesc" rows="2"></textarea></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-accent" onclick="saveScannedProduct()">💾 Save to Turso</button>
+      <button class="btn btn-outline" onclick="useAIForDetails()">🤖 Auto-Fill with AI</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCTS -->
+<div id="page-products" class="page-content hidden">
+  <div class="header">
+    <h1>📦 Products</h1>
+    <button class="btn btn-accent" onclick="openProductModal()">+ Add Product</button>
+  </div>
+  <div class="card">
+    <div class="search-box"><input type="text" id="productSearch" placeholder="Search products..." oninput="searchProducts()"></div>
+    <div class="table-container">
+      <table id="productsTable"><thead><tr><th>ID</th><th>Name</th><th>Barcode</th><th>Category</th><th>MRP</th><th>Sale</th><th>GST</th><th>Stock</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- BILLING -->
+<div id="page-billing" class="page-content hidden">
+  <div class="header"><h1>🧾 Quick Billing</h1></div>
+  <div class="card">
+    <div class="form-row">
+      <div class="form-group"><label>Customer</label><input type="text" id="billCustomer" placeholder="Walk-in"></div>
+      <div class="form-group"><label>Phone</label><input type="text" id="billPhone" placeholder="Phone"></div>
+      <div class="form-group"><label>Date</label><input type="date" id="billDate"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Product</label><select id="billProductSelect" onchange="fillProductDetails()"><option value="">-- Select --</option></select></div>
+      <div class="form-group"><label>Qty</label><input type="number" id="billQty" value="1" min="1"></div>
+      <div class="form-group"><label>Rate (₹)</label><input type="number" id="billRate" readonly></div>
+      <div class="form-group"><label>GST %</label><input type="number" id="billGST" readonly></div>
+      <div class="form-group" style="display:flex;align-items:flex-end;"><button class="btn btn-accent" onclick="addBillItem()">+ Add</button></div>
+    </div>
+    <div id="billItemsList"></div>
+    <div class="bill-totals">
+      <div class="bill-total-row"><span>Subtotal:</span><span id="billSubtotal">₹0.00</span></div>
+      <div class="bill-total-row"><span>CGST:</span><span id="billCGST">₹0.00</span></div>
+      <div class="bill-total-row"><span>SGST:</span><span id="billSGST">₹0.00</span></div>
+      <div class="bill-total-row grand"><span>Grand Total:</span><span id="billGrand">₹0.00</span></div>
+    </div>
+    <div class="form-row" style="margin-top:16px;">
+      <div class="form-group"><label>Payment</label><select id="billPayment"><option>Cash</option><option>UPI</option><option>Card</option><option>Credit</option></select></div>
+      <div class="form-group"><label>Amount Paid</label><input type="number" id="billPaid" value="0"></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+      <button class="btn btn-primary" onclick="saveBill()">💾 Save & Print</button>
+      <button class="btn btn-outline" onclick="clearBill()">🗑️ Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- SALES -->
+<div id="page-sales" class="page-content hidden">
+  <div class="header"><h1>🛒 Sales Invoices</h1></div>
+  <div class="card">
+    <div class="search-box"><input type="text" id="saleSearch" placeholder="Search..." oninput="searchSales()"></div>
+    <div class="table-container">
+      <table id="salesTable"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOMERS -->
+<div id="page-customers" class="page-content hidden">
+  <div class="header"><h1>👥 Customers</h1><button class="btn btn-accent" onclick="openCustomerModal()">+ Add</button></div>
+  <div class="card">
+    <div class="table-container">
+      <table id="customersTable"><thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>City</th><th>GSTIN</th><th>Balance</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- PURCHASES -->
+<div id="page-purchases" class="page-content hidden">
+  <div class="header"><h1>🚚 Purchases</h1><button class="btn btn-accent" onclick="openPurchaseModal()">+ New</button></div>
+  <div class="card">
+    <div class="table-container">
+      <table id="purchasesTable"><thead><tr><th>PO #</th><th>Date</th><th>Supplier</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- SUPPLIERS -->
+<div id="page-suppliers" class="page-content hidden">
+  <div class="header"><h1>🏢 Suppliers</h1><button class="btn btn-accent" onclick="openSupplierModal()">+ Add</button></div>
+  <div class="card">
+    <div class="table-container">
+      <table id="suppliersTable"><thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>City</th><th>GSTIN</th><th>Balance</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- ACCOUNTS -->
+<div id="page-accounts" class="page-content hidden">
+  <div class="header"><h1>📒 Ledgers</h1></div>
+  <div class="card">
+    <div class="table-container">
+      <table id="ledgersTable"><thead><tr><th>Account</th><th>Group</th><th>Opening</th><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- VOUCHERS -->
+<div id="page-vouchers" class="page-content hidden">
+  <div class="header"><h1>📝 Vouchers</h1><button class="btn btn-accent" onclick="openVoucherModal()">+ New</button></div>
+  <div class="card">
+    <div class="tabs">
+      <div class="tab active" onclick="switchVoucherTab('all',this)">All</div>
+      <div class="tab" onclick="switchVoucherTab('Receipt',this)">Receipt</div>
+      <div class="tab" onclick="switchVoucherTab('Payment',this)">Payment</div>
+      <div class="tab" onclick="switchVoucherTab('Journal',this)">Journal</div>
+      <div class="tab" onclick="switchVoucherTab('Contra',this)">Contra</div>
+    </div>
+    <div class="table-container">
+      <table id="vouchersTable"><thead><tr><th>#</th><th>Date</th><th>Type</th><th>From</th><th>To</th><th>Amount</th><th>Narration</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- GST -->
+<div id="page-gst" class="page-content hidden">
+  <div class="header"><h1>💹 GST Reports</h1></div>
+  <div class="card">
+    <div class="form-row">
+      <div class="form-group"><label>From</label><input type="date" id="gstFromDate"></div>
+      <div class="form-group"><label>To</label><input type="date" id="gstToDate"></div>
+      <div class="form-group" style="display:flex;align-items:flex-end;"><button class="btn btn-primary" onclick="generateGSTReport()">Generate</button></div>
+    </div>
+  </div>
+  <div class="gst-summary" id="gstSummary"></div>
+  <div class="card">
+    <h3 class="section-title">GSTR-1</h3>
+    <div class="table-container">
+      <table id="gstr1Table"><thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Total</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- REPORTS -->
+<div id="page-reports" class="page-content hidden">
+  <div class="header"><h1>📈 Reports</h1></div>
+  <div class="grid grid-2">
+    <div class="card">
+      <h3 class="section-title">Sales Report</h3>
+      <div class="form-row">
+        <div class="form-group"><label>From</label><input type="date" id="rptFrom"></div>
+        <div class="form-group"><label>To</label><input type="date" id="rptTo"></div>
+        <div class="form-group" style="display:flex;align-items:flex-end;"><button class="btn btn-primary" onclick="generateSalesReport()">Generate</button></div>
+      </div>
+      <div class="chart-container"><canvas id="reportChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3 class="section-title">Stock Valuation</h3>
+      <div class="table-container">
+        <table id="stockReportTable"><thead><tr><th>Product</th><th>Category</th><th>MRP</th><th>Stock</th><th>Value</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STOCK JOURNAL -->
+<div id="page-stock" class="page-content hidden">
+  <div class="header"><h1>🏭 Stock Journal</h1></div>
+  <div class="card">
+    <div class="form-row">
+      <div class="form-group"><label>Product</label><select id="stockProduct"><option value="">-- Select --</option></select></div>
+      <div class="form-group"><label>Type</label><select id="stockType"><option>Inward</option><option>Outward</option><option>Adjustment</option></select></div>
+      <div class="form-group"><label>Qty</label><input type="number" id="stockQty" value="1"></div>
+      <div class="form-group"><label>Reference</label><input type="text" id="stockRef" placeholder="Invoice/Reason"></div>
+    </div>
+    <button class="btn btn-accent" onclick="addStockEntry()">+ Add Entry</button>
+    <div class="table-container" style="margin-top:20px;">
+      <table id="stockJournalTable"><thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Ref</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="page-settings" class="page-content hidden">
+  <div class="header"><h1>⚙️ Settings</h1></div>
+  <div class="card">
+    <div class="settings-group">
+      <h4>Turso Database</h4>
+      <div class="form-group"><label>URL</label><input type="text" id="setTursoUrl" placeholder="https://..."></div>
+      <div class="form-group"><label>Token</label><input type="password" id="setTursoToken" placeholder="eyJ..."></div>
+      <button class="btn btn-primary" onclick="testTurso()">Test Turso</button>
+    </div>
+    <div class="settings-group">
+      <h4>OpenRouter AI</h4>
+      <div class="form-group"><label>API Key</label><input type="password" id="setOpenRouterKey" placeholder="sk-or-v1-..."></div>
+      <div class="form-group"><label>Model</label><select id="setAIModel"><option value="google/gemini-2.5-flash-lite-preview-06-17">google/gemini-2.5-flash-lite</option><option value="google/gemini-2.5-flash">google/gemini-2.5-flash</option><option value="openai/gpt-4.1-mini">openai/gpt-4.1-mini</option><option value="openai/gpt-4o-mini">openai/gpt-4o-mini</option></select></div>
+      <button class="btn btn-primary" onclick="testOpenRouter()">Test AI</button>
+    </div>
+    <div class="settings-group">
+      <h4>Company</h4>
+      <div class="form-row">
+        <div class="form-group"><label>Name</label><input type="text" id="setCompanyName"></div>
+        <div class="form-group"><label>GSTIN</label><input type="text" id="setGSTIN"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Address</label><input type="text" id="setAddress"></div>
+        <div class="form-group"><label>Phone</label><input type="text" id="setPhone"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>State</label><input type="text" id="setState"></div>
+        <div class="form-group"><label>State Code</label><input type="text" id="setStateCode"></div>
+      </div>
+    </div>
+    <button class="btn btn-accent" onclick="saveSettings()">Save Settings</button>
+    <button class="btn btn-danger" onclick="exportData()">📤 Export CSV</button>
+  </div>
+</div>
+
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Product</h3><button class="close-btn" onclick="closeModal('productModal')">&times;</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="prodId">
+      <div class="form-row">
+        <div class="form-group"><label>Name *</label><input type="text" id="prodName"></div>
+        <div class="form-group"><label>Barcode</label><input type="text" id="prodBarcode"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Category</label><input type="text" id="prodCategory"></div>
+        <div class="form-group"><label>Unit</label><select id="prodUnit"><option>Pcs</option><option>Kg</option><option>Gram</option><option>Litre</option><option>Box</option><option>Pack</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>MRP</label><input type="number" id="prodMRP" value="0"></div>
+        <div class="form-group"><label>Purchase</label><input type="number" id="prodPurchasePrice" value="0"></div>
+        <div class="form-group"><label>Sale</label><input type="number" id="prodSalePrice" value="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>GST %</label><select id="prodGSTRate"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select></div>
+        <div class="form-group"><label>HSN</label><input type="text" id="prodHSN"></div>
+        <div class="form-group"><label>Stock</label><input type="number" id="prodStock" value="0"></div>
+      </div>
+      <div class="form-group"><label>Min Stock</label><input type="number" id="prodMinStock" value="5"></div>
+      <div class="form-group"><label>Description</label><textarea id="prodDesc" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveProduct()">Save</button>
+      <button class="btn btn-outline" onclick="closeModal('productModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="invoiceModal">
+  <div class="modal" style="max-width:800px;">
+    <div class="modal-header"><h3>Invoice</h3><button class="close-btn" onclick="closeModal('invoiceModal')">&times;</button></div>
+    <div class="modal-body"><div id="invoicePreviewBox"></div></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="printInvoice()">🖨️ Print</button>
+      <button class="btn btn-accent" onclick="downloadPDF()">📄 PDF</button>
+      <button class="btn btn-outline" onclick="closeModal('invoiceModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="customerModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Customer</h3><button class="close-btn" onclick="closeModal('customerModal')">&times;</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="custId">
+      <div class="form-row">
+        <div class="form-group"><label>Name</label><input type="text" id="custName"></div>
+        <div class="form-group"><label>Phone</label><input type="text" id="custPhone"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Email</label><input type="email" id="custEmail"></div>
+        <div class="form-group"><label>City</label><input type="text" id="custCity"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Address</label><textarea id="custAddress" rows="2"></textarea></div>
+        <div class="form-group"><label>GSTIN</label><input type="text" id="custGSTIN"></div>
+      </div>
+      <div class="form-group"><label>Opening Balance</label><input type="number" id="custOpening" value="0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveCustomer()">Save</button>
+      <button class="btn btn-outline" onclick="closeModal('customerModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="supplierModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Supplier</h3><button class="close-btn" onclick="closeModal('supplierModal')">&times;</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="suppId">
+      <div class="form-row">
+        <div class="form-group"><label>Name</label><input type="text" id="suppName"></div>
+        <div class="form-group"><label>Phone</label><input type="text" id="suppPhone"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Email</label><input type="email" id="suppEmail"></div>
+        <div class="form-group"><label>City</label><input type="text" id="suppCity"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Address</label><textarea id="suppAddress" rows="2"></textarea></div>
+        <div class="form-group"><label>GSTIN</label><input type="text" id="suppGSTIN"></div>
+      </div>
+      <div class="form-group"><label>Opening Balance</label><input type="number" id="suppOpening" value="0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveSupplier()">Save</button>
+      <button class="btn btn-outline" onclick="closeModal('supplierModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="voucherModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Voucher</h3><button class="close-btn" onclick="closeModal('voucherModal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Type</label><select id="voucherType" onchange="updateVoucherUI()"><option>Receipt</option><option>Payment</option><option>Journal</option><option>Contra</option></select></div>
+        <div class="form-group"><label>Date</label><input type="date" id="voucherDate"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label id="fromLabel">From</label><select id="voucherFrom"></select></div>
+        <div class="form-group"><label id="toLabel">To</label><select id="voucherTo"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Amount</label><input type="number" id="voucherAmount"></div>
+        <div class="form-group"><label>Ref</label><input type="text" id="voucherRef"></div>
+      </div>
+      <div class="form-group"><label>Narration</label><textarea id="voucherNarration" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveVoucher()">Save</button>
+      <button class="btn btn-outline" onclick="closeModal('voucherModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="purchaseModal">
+  <div class="modal" style="max-width:700px;">
+    <div class="modal-header"><h3>Purchase</h3><button class="close-btn" onclick="closeModal('purchaseModal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Supplier</label><select id="poSupplier"><option value="">-- Select --</option></select></div>
+        <div class="form-group"><label>Date</label><input type="date" id="poDate"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Product</label><select id="poProduct"><option value="">-- Select --</option></select></div>
+        <div class="form-group"><label>Qty</label><input type="number" id="poQty" value="1"></div>
+        <div class="form-group"><label>Rate</label><input type="number" id="poRate" value="0"></div>
+        <div class="form-group" style="display:flex;align-items:flex-end;"><button class="btn btn-accent" onclick="addPOItem()">+</button></div>
+      </div>
+      <div id="poItemsList"></div>
+      <div class="form-group" style="margin-top:16px;"><label>Grand Total</label><input type="number" id="poGrandTotal" readonly value="0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="savePurchase()">Save</button>
+      <button class="btn btn-outline" onclick="closeModal('purchaseModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <p style="margin-top:16px;color:var(--primary);font-weight:600;">Processing...</p>
+</div>
+
+<script>
+// ===================== TURSO CLIENT =====================
+function getTursoUrl() { return localStorage.getItem('turso_url') || ''; }
+function getTursoToken() { return localStorage.getItem('turso_token') || ''; }
+function getOpenRouterKey() { return localStorage.getItem('openrouter_key') || ''; }
+function getAIModel() { return localStorage.getItem('ai_model') || 'google/gemini-2.5-flash-lite-preview-06-17'; }
+
+function toTursoArg(val) {
+  if (val === null || val === undefined) return { type: 'null' };
+  if (typeof val === 'boolean') return { type: 'integer', value: val ? '1' : '0' };
+  if (Number.isInteger(val)) return { type: 'integer', value: String(val) };
+  if (typeof val === 'number') return { type: 'float', value: String(val) };
+  return { type: 'text', value: String(val) };
+}
+
+function parseTursoRows(result) {
+  if (!result || result.type !== 'ok') return [];
+  const res = result.response?.result;
+  if (!res || !res.rows) return [];
+  const cols = res.cols || [];
+  return res.rows.map(row => {
+    const obj = {};
+    row.forEach((cell, i) => {
+      const name = cols[i]?.name || ('col' + i);
+      if (cell.type === 'null') obj[name] = null;
+      else if (cell.type === 'integer') obj[name] = parseInt(cell.value);
+      else if (cell.type === 'float') obj[name] = parseFloat(cell.value);
+      else obj[name] = cell.value;
+    });
+    return obj;
+  });
+}
+
+function parseTursoExec(result) {
+  if (!result || result.type !== 'ok') return { affected: 0, lastId: null };
+  const r = result.response?.result;
+  return { affected: r?.affected_row_count || 0, lastId: r?.last_insert_rowid || null };
+}
+
+async function tursoQuery(sql, args = []) {
+  const url = getTursoUrl();
+  const token = getTursoToken();
+  if (!url || !token) throw new Error('Turso not configured');
+  const res = await fetch(url + '/v2/pipeline', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requests: [{ type: 'execute', stmt: { sql, args: args.map(toTursoArg) } }, { type: 'close' }] })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Turso HTTP error');
+  if (data.results && data.results[0] && data.results[0].type === 'error') throw new Error(data.results[0].error?.message || 'Query failed');
+  return parseTursoRows(data.results[0]);
+}
+
+async function tursoExec(sql, args = []) {
+  const url = getTursoUrl();
+  const token = getTursoToken();
+  if (!url || !token) throw new Error('Turso not configured');
+  const res = await fetch(url + '/v2/pipeline', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requests: [{ type: 'execute', stmt: { sql, args: args.map(toTursoArg) } }, { type: 'close' }] })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Turso HTTP error');
+  if (data.results && data.results[0] && data.results[0].type === 'error') throw new Error(data.results[0].error?.message || 'Exec failed');
+  return parseTursoExec(data.results[0]);
+}
+
+async function tursoBatch(requests) {
+  // requests: array of {sql, args}
+  const url = getTursoUrl();
+  const token = getTursoToken();
+  if (!url || !token) throw new Error('Turso not configured');
+  const reqList = [{ type: 'execute', stmt: { sql: 'BEGIN' } }];
+  for (const r of requests) reqList.push({ type: 'execute', stmt: { sql: r.sql, args: (r.args || []).map(toTursoArg) } });
+  reqList.push({ type: 'execute', stmt: { sql: 'COMMIT' } });
+  reqList.push({ type: 'close' });
+  const res = await fetch(url + '/v2/pipeline', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requests: reqList })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Turso HTTP error');
+  for (const r of data.results || []) if (r.type === 'error') throw new Error(r.error?.message || 'Batch failed');
+  return true;
+}
+
+// ===================== SETUP WIZARD =====================
+function goStep(n) {
+  for (let i=1;i<=3;i++) { document.getElementById('step'+i).classList.remove('active'); document.getElementById('stepBadge'+i).classList.remove('active'); }
+  document.getElementById('step'+n).classList.add('active');
+  document.getElementById('stepBadge'+n).classList.add('active');
+  for (let i=1;i<n;i++) document.getElementById('stepBadge'+i).classList.add('done');
+}
+
+async function testTursoSetup() {
+  const url = document.getElementById('setupTursoUrl').value.trim();
+  const token = document.getElementById('setupTursoToken').value.trim();
+  if (!url || !token) { toast('Enter both URL and token','error'); return; }
+  document.getElementById('loadingOverlay').classList.add('active');
+  try {
+    const res = await fetch(url + '/v2/pipeline', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requests: [{ type: 'execute', stmt: { sql: 'SELECT 1 as test' } }, { type: 'close' }] })
+    });
+    const data = await res.json();
+    if (res.ok && data.results && data.results[0].type === 'ok') {
+      toast('Turso connected!','success');
+      document.getElementById('btnStep1Next').disabled = false;
+    } else { toast('Turso connection failed','error'); }
+  } catch(e) { toast('Error: ' + e.message,'error'); }
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+async function testOpenRouterSetup() {
+  const key = document.getElementById('setupOpenRouterKey').value.trim();
+  if (!key) { toast('Enter API key','error'); return; }
+  document.getElementById('loadingOverlay').classList.add('active');
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/auth/key', { headers: { 'Authorization': 'Bearer ' + key } });
+    if (res.ok) { toast('OpenRouter connected!','success'); document.getElementById('btnStep2Next').disabled = false; }
+    else { toast('OpenRouter failed','error'); }
+  } catch(e) { toast('Error: ' + e.message,'error'); }
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+async function initializeDatabase() {
+  const url = document.getElementById('setupTursoUrl').value.trim();
+  const token = document.getElementById('setupTursoToken').value.trim();
+  const orKey = document.getElementById('setupOpenRouterKey').value.trim();
+  const model = document.getElementById('setupAIModel').value;
+  const company = document.getElementById('setupCompany').value.trim() || 'My Company';
+  const gstin = document.getElementById('setupGSTIN').value.trim();
+  const state = document.getElementById('setupState').value.trim();
+  if (!url || !token) { toast('Complete Turso setup first','error'); return; }
+  
+  localStorage.setItem('turso_url', url);
+  localStorage.setItem('turso_token', token);
+  localStorage.setItem('openrouter_key', orKey);
+  localStorage.setItem('ai_model', model);
+  localStorage.setItem('company_name', company);
+  localStorage.setItem('company_gstin', gstin);
+  localStorage.setItem('company_state', state);
+  
+  document.getElementById('loadingOverlay').classList.add('active');
+  try {
+    await createSchema();
+    document.getElementById('setupScreen').style.display = 'none';
+    document.getElementById('appMain').style.display = 'block';
+    initApp();
+    toast('ERP initialized!','success');
+  } catch(e) { toast('Init failed: ' + e.message,'error'); }
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+async function createSchema() {
+  const stmts = [
+    `CREATE TABLE IF NOT EXISTS companies (id INTEGER PRIMARY KEY, name TEXT, address TEXT, phone TEXT, email TEXT, gstin TEXT, state TEXT, state_code TEXT)`,
+    `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY, name TEXT, barcode TEXT, category TEXT, unit TEXT, mrp REAL, purchase_price REAL, sale_price REAL, gst_rate REAL, hsn_code TEXT, stock_qty REAL, min_stock REAL, description TEXT, created_at TEXT)`,
+    `CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY, name TEXT, phone TEXT, email TEXT, address TEXT, city TEXT, gstin TEXT, opening_balance REAL, current_balance REAL)`,
+    `CREATE TABLE IF NOT EXISTS suppliers (id INTEGER PRIMARY KEY, name TEXT, phone TEXT, email TEXT, address TEXT, city TEXT, gstin TEXT, opening_balance REAL, current_balance REAL)`,
+    `CREATE TABLE IF NOT EXISTS sales_invoices (id INTEGER PRIMARY KEY, invoice_no TEXT, date TEXT, customer_name TEXT, customer_phone TEXT, total REAL, cgst REAL, sgst REAL, igst REAL, grand_total REAL, payment_mode TEXT, status TEXT, created_at TEXT)`,
+    `CREATE TABLE IF NOT EXISTS sale_items (id INTEGER PRIMARY KEY, sale_id INTEGER, product_id INTEGER, product_name TEXT, qty REAL, rate REAL, amount REAL, gst_rate REAL, cgst REAL, sgst REAL, igst REAL)`,
+    `CREATE TABLE IF NOT EXISTS purchase_invoices (id INTEGER PRIMARY KEY, invoice_no TEXT, date TEXT, supplier_id INTEGER, supplier_name TEXT, total REAL, cgst REAL, sgst REAL, igst REAL, grand_total REAL, status TEXT)`,
+    `CREATE TABLE IF NOT EXISTS purchase_items (id INTEGER PRIMARY KEY, purchase_id INTEGER, product_id INTEGER, product_name TEXT, qty REAL, rate REAL, amount REAL, gst_rate REAL)`,
+    `CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY, name TEXT, group_name TEXT, type TEXT, opening_balance REAL, current_balance REAL)`,
+    `CREATE TABLE IF NOT EXISTS vouchers (id INTEGER PRIMARY KEY, voucher_no TEXT, date TEXT, type TEXT, from_account TEXT, to_account TEXT, amount REAL, narration TEXT, ref_no TEXT)`,
+    `CREATE TABLE IF NOT EXISTS stock_journal (id INTEGER PRIMARY KEY, date TEXT, product_id INTEGER, product_name TEXT, type TEXT, qty REAL, ref_no TEXT, notes TEXT)`,
+  ];
+  for (const sql of stmts) await tursoExec(sql);
+  
+  // Insert default accounts
+  const defaultAccounts = [
+    ['Cash','Cash-in-Hand','Asset',0,0],['Bank','Bank Accounts','Asset',0,0],['Sales','Sales Accounts','Revenue',0,0],
+    ['Purchase','Purchase Accounts','Expense',0,0],['Sundry Debtors','Sundry Debtors','Asset',0,0],
+    ['Sundry Creditors','Sundry Creditors','Liability',0,0],['GST Payable','Duties & Taxes','Liability',0,0],
+    ['GST Input','Duties & Taxes','Asset',0,0],['Discount Allowed','Indirect Expenses','Expense',0,0],
+    ['Discount Received','Indirect Incomes','Revenue',0,0],['Rent','Indirect Expenses','Expense',0,0],
+    ['Salary','Indirect Expenses','Expense',0,0],['Electricity','Indirect Expenses','Expense',0,0],
+    ['Capital Account','Capital Account','Equity',0,0]
+  ];
+  for (const a of defaultAccounts) {
+    await tursoExec(`INSERT OR IGNORE INTO accounts (name,group_name,type,opening_balance,current_balance) VALUES (?,?,?,?,?)`, a);
+  }
+  const companyName = localStorage.getItem('company_name') || 'My Company';
+  await tursoExec(`INSERT OR IGNORE INTO companies (id,name) VALUES (1,?)`, [companyName]);
+}
+
+// ===================== INIT =====================
+let currentBillItems = [];
+let currentPOItems = [];
+let salesChart, topProductsChart, reportChart;
+let cameraStream = null;
+let barcodeScanner = null;
+let lastImageBase64 = null;
+let company = {};
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const tursoUrl = getTursoUrl();
+  const tursoToken = getTursoToken();
+  if (!tursoUrl || !tursoToken) {
+    document.getElementById('setupScreen').style.display = 'flex';
+    document.getElementById('appMain').style.display = 'none';
+  } else {
+    document.getElementById('setupScreen').style.display = 'none';
+    document.getElementById('appMain').style.display = 'block';
+    await initApp();
+  }
+  // Drag & drop
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]); });
+});
+
+async function initApp() {
+  loadSettings();
+  await loadCompany();
+  document.getElementById('billDate').valueAsDate = new Date();
+  document.getElementById('poDate').valueAsDate = new Date();
+  document.getElementById('voucherDate').valueAsDate = new Date();
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('gstFromDate').value = today;
+  document.getElementById('gstToDate').value = today;
+  document.getElementById('rptFrom').value = new Date(Date.now()-30*86400000).toISOString().split('T')[0];
+  document.getElementById('rptTo').value = today;
+  showPage('dashboard');
+}
+
+function loadSettings() {
+  document.getElementById('setTursoUrl').value = getTursoUrl();
+  document.getElementById('setTursoToken').value = getTursoToken();
+  document.getElementById('setOpenRouterKey').value = getOpenRouterKey();
+  document.getElementById('setAIModel').value = getAIModel();
+  document.getElementById('setCompanyName').value = localStorage.getItem('company_name') || '';
+  document.getElementById('setGSTIN').value = localStorage.getItem('company_gstin') || '';
+  document.getElementById('setAddress').value = localStorage.getItem('company_address') || '';
+  document.getElementById('setPhone').value = localStorage.getItem('company_phone') || '';
+  document.getElementById('setState').value = localStorage.getItem('company_state') || '';
+  document.getElementById('setStateCode').value = localStorage.getItem('company_state_code') || '';
+}
+
+async function loadCompany() {
+  try {
+    const rows = await tursoQuery('SELECT * FROM companies WHERE id=1 LIMIT 1');
+    if (rows.length) company = rows[0];
+  } catch(e) {}
+}
+
+async function testTurso() {
+  document.getElementById('loadingOverlay').classList.add('active');
+  try { await tursoQuery('SELECT 1'); toast('Turso OK!','success'); } catch(e) { toast('Error: ' + e.message,'error'); }
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+async function testOpenRouter() {
+  const key = document.getElementById('setOpenRouterKey').value;
+  if (!key) { toast('Enter key','error'); return; }
+  const status = document.getElementById('apiStatus');
+  try { const res = await fetch('https://openrouter.ai/api/v1/auth/key',{headers:{'Authorization':'Bearer '+key}});
+    if (res.ok) { status.innerHTML='<span>●</span> OpenRouter: Connected'; status.className='api-status connected'; toast('Connected!','success'); }
+    else { status.innerHTML='<span>●</span> Failed'; status.className='api-status disconnected'; toast('Failed','error'); }
+  } catch(e) { status.innerHTML='<span>●</span> Error'; status.className='api-status disconnected'; toast(e.message,'error'); }
+}
+
+async function saveSettings() {
+  localStorage.setItem('turso_url', document.getElementById('setTursoUrl').value.trim());
+  localStorage.setItem('turso_token', document.getElementById('setTursoToken').value.trim());
+  localStorage.setItem('openrouter_key', document.getElementById('setOpenRouterKey').value.trim());
+  localStorage.setItem('ai_model', document.getElementById('setAIModel').value);
+  localStorage.setItem('company_name', document.getElementById('setCompanyName').value);
+  localStorage.setItem('company_gstin', document.getElementById('setGSTIN').value);
+  localStorage.setItem('company_address', document.getElementById('setAddress').value);
+  localStorage.setItem('company_phone', document.getElementById('setPhone').value);
+  localStorage.setItem('company_state', document.getElementById('setState').value);
+  localStorage.setItem('company_state_code', document.getElementById('setStateCode').value);
+  try {
+    await tursoExec('UPDATE companies SET name=?, address=?, phone=?, gstin=?, state=?, state_code=? WHERE id=1', [
+      document.getElementById('setCompanyName').value, document.getElementById('setAddress').value,
+      document.getElementById('setPhone').value, document.getElementById('setGSTIN').value,
+      document.getElementById('setState').value, document.getElementById('setStateCode').value
+    ]);
+    await loadCompany();
+  } catch(e) {}
+  toast('Settings saved','success');
+}
+
+// ===================== NAVIGATION =====================
+function showPage(page) {
+  document.querySelectorAll('.page-content').forEach(p => p.classList.add('hidden'));
+  document.getElementById('page-' + page).classList.remove('hidden');
+  document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+  document.getElementById('nav-' + page).classList.add('active');
+  if (window.innerWidth < 900) document.getElementById('sidebar').classList.remove('open');
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'products') renderProducts();
+  if (page === 'sales') renderSales();
+  if (page === 'customers') renderCustomers();
+  if (page === 'suppliers') renderSuppliers();
+  if (page === 'purchases') renderPurchases();
+  if (page === 'accounts') renderLedgers();
+  if (page === 'vouchers') renderVouchers();
+  if (page === 'stock') renderStockJournal();
+  if (page === 'billing') refreshBillProductSelect();
+  if (page === 'reports') generateStockReport();
+  if (page === 'gst') generateGSTReport();
+}
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+function switchScanTab(tab, el) {
+  document.querySelectorAll('#scan-upload, #scan-camera, #scan-barcode, #scan-manual').forEach(t => t.classList.remove('active'));
+  document.getElementById('scan-' + tab).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+function switchVoucherTab(type, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderVouchers(type === 'all' ? null : type);
+}
+
+// ===================== DASHBOARD =====================
+async function renderDashboard() {
+  const today = new Date().toISOString().split('T')[0];
+  try {
+    const sales = await tursoQuery(`SELECT COALESCE(SUM(grand_total),0) as total, COUNT(*) as cnt FROM sales_invoices WHERE date=?`, [today]);
+    document.getElementById('dashSalesToday').textContent = '₹' + (sales[0]?.total || 0).toFixed(2);
+    document.getElementById('dashInvoicesToday').textContent = sales[0]?.cnt || 0;
+    const prods = await tursoQuery('SELECT COUNT(*) as cnt FROM products');
+    document.getElementById('dashProductCount').textContent = prods[0]?.cnt || 0;
+    const low = await tursoQuery('SELECT COUNT(*) as cnt FROM products WHERE stock_qty <= min_stock');
+    document.getElementById('dashLowStock').textContent = low[0]?.cnt || 0;
+  } catch(e) {}
+  renderStockAlert();
+  renderRecentActivity();
+  renderSalesChart();
+  renderTopProducts();
+}
+
+async function renderStockAlert() {
+  const tbody = document.querySelector('#dashStockTable tbody'); tbody.innerHTML = '';
+  try { const rows = await tursoQuery('SELECT name, stock_qty, min_stock FROM products WHERE stock_qty <= min_stock ORDER BY stock_qty LIMIT 10');
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">No alerts</td></tr>'; return; }
+    for (const r of rows) tbody.innerHTML += `<tr><td>${r.name}</td><td>${r.stock_qty}</td><td>${r.min_stock}</td><td><span class="badge badge-danger">Low</span></td></tr>`;
+  } catch(e) {}
+}
+
+async function renderRecentActivity() {
+  const div = document.getElementById('recentActivity'); div.innerHTML = '';
+  try { const rows = await tursoQuery('SELECT invoice_no, customer_name, grand_total, date FROM sales_invoices ORDER BY date DESC, id DESC LIMIT 10');
+    if (!rows.length) { div.innerHTML = '<p style="color:#888;text-align:center;">No activity</p>'; return; }
+    for (const r of rows) div.innerHTML += `<div class="activity-item"><div class="dot"></div><div><strong>Sale:</strong> ${r.invoice_no} - ₹${r.grand_total.toFixed(2)}<div class="time">${r.date}</div></div></div>`;
+  } catch(e) {}
+}
+
+async function renderSalesChart() {
+  const ctx = document.getElementById('salesChart'); if (!ctx) return;
+  const labels=[], data=[];
+  for (let i=6;i>=0;i--) { const d=new Date(); d.setDate(d.getDate()-i); labels.push(d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})); const ds=d.toISOString().split('T')[0]; try { const r=await tursoQuery('SELECT COALESCE(SUM(grand_total),0) as total FROM sales_invoices WHERE date=?',[ds]); data.push(r[0]?.total||0); } catch(e){data.push(0);} }
+  if (salesChart) salesChart.destroy();
+  salesChart = new Chart(ctx,{type:'line',data:{labels,datasets:[{label:'Sales',data,borderColor:'#667eea',backgroundColor:'rgba(102,126,234,0.1)',fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false}});
+}
+
+async function renderTopProducts() {
+  const ctx = document.getElementById('topProductsChart'); if (!ctx) return;
+  try { const rows = await tursoQuery('SELECT product_name, SUM(qty) as total_qty FROM sale_items GROUP BY product_name ORDER BY total_qty DESC LIMIT 5');
+    const labels=[], data=[]; for (const r of rows) { labels.push(r.product_name); data.push(r.total_qty); }
+    if (topProductsChart) topProductsChart.destroy();
+    topProductsChart = new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:['#667eea','#11998e','#f093fb','#4facfe','#f9a825']}]},options:{responsive:true,maintainAspectRatio:false}});
+  } catch(e) {}
+}
+
+// ===================== AI SCANNER =====================
+function handleFileUpload(event) { if (event.target.files && event.target.files[0]) handleFile(event.target.files[0]); }
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) { toast('Please select an image','error'); return; }
+  const reader = new FileReader();
+  reader.onload = e => { lastImageBase64 = e.target.result; document.getElementById('uploadedImage').src = lastImageBase64; document.getElementById('uploadedImage').classList.remove('hidden'); };
+  reader.readAsDataURL(file);
+}
+function clearUpload() { lastImageBase64 = null; document.getElementById('uploadedImage').classList.add('hidden'); document.getElementById('uploadAIResult').classList.add('hidden'); document.getElementById('productSaveCard').classList.add('hidden'); document.getElementById('fileInput').value = ''; }
+
+async function processUploadImage() {
+  if (!lastImageBase64) { toast('Upload an image first','error'); return; }
+  await processImageWithAI(lastImageBase64, 'upload');
+}
+
+async function processImageWithAI(base64Image, source) {
+  const key = getOpenRouterKey(); if (!key) { toast('Configure OpenRouter in Settings','error'); return; }
+  const model = getAIModel();
+  document.getElementById('loadingOverlay').classList.add('active');
+  try {
+    const base64Data = base64Image.split(',')[1];
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json','HTTP-Referer':location.href,'X-Title':'AI SmartERP'},
+      body:JSON.stringify({model:model,messages:[{role:'user',content:[{type:'text',text:'Analyze this product image. Identify product name, brand, category, and any visible price/MRP. Also try to read any barcode if visible. Return ONLY plain JSON with keys: product_name, brand, category, mrp, barcode, description. Use empty string or 0 for unknowns. No markdown.'},{type:'image_url',image_url:{url:'data:image/jpeg;base64,'+base64Data}}]}]})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'API Error');
+    let text = data.choices?.[0]?.message?.content || '';
+    text = text.replace(/```json|```/g,'').trim();
+    let parsed = JSON.parse(text);
+    const resultHtml = `<strong>Product:</strong> ${parsed.product_name||'N/A'}<br><strong>Brand:</strong> ${parsed.brand||'N/A'}<br><strong>Category:</strong> ${parsed.category||'N/A'}<br><strong>MRP:</strong> ₹${parsed.mrp||0}<br><strong>Barcode:</strong> ${parsed.barcode||'N/A'}<br><strong>Desc:</strong> ${parsed.description||'N/A'}`;
+    if (source === 'upload') { document.getElementById('uploadAIResultText').innerHTML = resultHtml; document.getElementById('uploadAIResult').classList.remove('hidden'); }
+    else { document.getElementById('cameraAIResultText').innerHTML = resultHtml; document.getElementById('cameraAIResult').classList.remove('hidden'); }
+    document.getElementById('productSaveCard').classList.remove('hidden');
+    document.getElementById('scanProductName').value = parsed.product_name || '';
+    document.getElementById('scanBarcode').value = parsed.barcode || '';
+    document.getElementById('scanCategory').value = parsed.category || '';
+    document.getElementById('scanMRP').value = parsed.mrp || 0;
+    document.getElementById('scanSalePrice').value = parsed.mrp || 0;
+    document.getElementById('scanPurchasePrice').value = ((parsed.mrp || 0) * 0.7).toFixed(2);
+    document.getElementById('scanDesc').value = parsed.description || '';
+    toast('AI analysis complete!','success');
+  } catch(e) { toast('AI Error: ' + e.message, 'error'); document.getElementById('productSaveCard').classList.remove('hidden'); }
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+async function useAIForDetails() {
+  const name = document.getElementById('scanProductName').value;
+  if (!name) { toast('Enter product name first','error'); return; }
+  const key = getOpenRouterKey(); if (!key) { toast('Enter OpenRouter key','error'); return; }
+  document.getElementById('loadingOverlay').classList.add('active');
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json','HTTP-Referer':location.href,'X-Title':'AI SmartERP'},
+      body:JSON.stringify({model:getAIModel(),messages:[{role:'user',content:`Product: "${name}". Provide realistic Indian market data as JSON: {category, mrp, purchase_price, sale_price, gst_rate, hsn_code, unit}. Numbers only for prices. Return plain JSON only.`}]})
+    });
+    const data = await res.json();
+    let text = (data.choices?.[0]?.message?.content || '').replace(/```json|```/g,'').trim();
+    let p = JSON.parse(text);
+    if (p.category) document.getElementById('scanCategory').value = p.category;
+    if (p.mrp) document.getElementById('scanMRP').value = p.mrp;
+    if (p.purchase_price) document.getElementById('scanPurchasePrice').value = p.purchase_price;
+    if (p.sale_price) document.getElementById('scanSalePrice').value = p.sale_price;
+    if (p.gst_rate) document.getElementById('scanGSTRate').value = p.gst_rate;
+    if (p.hsn_code) document.getElementById('scanHSN').value = p.hsn_code;
+    if (p.unit) document.getElementById('scanUnit').value = p.unit;
+    toast('AI auto-fill complete!','success');
+  } catch(e) { toast('Auto-fill failed: ' + e.message,'error'); }
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+async function saveScannedProduct() {
+  const name = document.getElementById('scanProductName').value.trim();
+  if (!name) { toast('Product name required','error'); return; }
+  const params = [name, document.getElementById('scanBarcode').value, document.getElementById('scanCategory').value,
+    document.getElementById('scanUnit').value, parseFloat(document.getElementById('scanMRP').value)||0,
+    parseFloat(document.getElementById('scanPurchasePrice').value)||0, parseFloat(document.getElementById('scanSalePrice').value)||0,
+    parseFloat(document.getElementById('scanGSTRate').value)||0, document.getElementById('scanHSN').value,
+    parseFloat(document.getElementById('scanStock').value)||0, 5, document.getElementById('scanDesc').value,
+    new Date().toISOString()];
+  await tursoExec(`INSERT INTO products (name,barcode,category,unit,mrp,purchase_price,sale_price,gst_rate,hsn_code,stock_qty,min_stock,description,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, params);
+  toast('Product saved to Turso!','success');
+  document.getElementById('productSaveCard').classList.add('hidden');
+  document.getElementById('uploadAIResult').classList.add('hidden');
+  document.getElementById('cameraAIResult').classList.add('hidden');
+  document.getElementById('uploadedImage').classList.add('hidden');
+  document.getElementById('capturedImage').classList.add('hidden');
+  renderProducts(); refreshBillProductSelect();
+}
+
+function saveManualProduct() {
+  document.getElementById('scanProductName').value = document.getElementById('manualName').value;
+  document.getElementById('scanBarcode').value = document.getElementById('manualBarcode').value;
+  document.getElementById('scanMRP').value = document.getElementById('manualMRP').value;
+  document.getElementById('scanCategory').value = document.getElementById('manualCategory').value;
+  document.getElementById('scanSalePrice').value = document.getElementById('manualMRP').value;
+  document.getElementById('scanPurchasePrice').value = (parseFloat(document.getElementById('manualMRP').value)||0)*0.7;
+  document.getElementById('productSaveCard').classList.remove('hidden');
+  toast('Fill details and save','info');
+}
+
+// Camera functions
+async function startCamera() { try { cameraStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}); document.getElementById('cameraPreview').srcObject = cameraStream; } catch(e) { toast('Camera error: ' + e.message,'error'); } }
+function stopCamera() { if (cameraStream) { cameraStream.getTracks().forEach(t=>t.stop()); cameraStream=null; } }
+function captureImage() {
+  const video = document.getElementById('cameraPreview'); if (!video.srcObject) { toast('Start camera first','error'); return; }
+  const canvas = document.getElementById('captureCanvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video,0,0);
+  lastImageBase64 = canvas.toDataURL('image/jpeg',0.9);
+  document.getElementById('capturedImage').src = lastImageBase64; document.getElementById('capturedImage').classList.remove('hidden');
+  processImageWithAI(lastImageBase64, 'camera');
+}
+
+// Barcode
+let html5QrcodeScanner = null;
+function startBarcodeScanner() { if (!document.getElementById('barcodeReader')) return; html5QrcodeScanner = new Html5Qrcode("barcodeReader"); html5QrcodeScanner.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:250}}, decodedText => { document.getElementById('barcodeResult').value = decodedText; html5QrcodeScanner.stop(); }, err => {}).catch(e => toast('Barcode error: ' + e.message,'error')); }
+function stopBarcodeScanner() { if (html5QrcodeScanner) html5QrcodeScanner.stop(); }
+async function lookupBarcode() {
+  const code = document.getElementById('barcodeResult').value.trim();
+  if (!code) return;
+  document.getElementById('loadingOverlay').classList.add('active');
+  try {
+    const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${code}.json`);
+    const data = await res.json();
+    const div = document.getElementById('barcodeLookupResult');
+    if (data.status === 1) {
+      const p = data.product;
+      div.innerHTML = `<h4>${p.product_name || 'Unknown'}</h4><p>Brand: ${p.brands || 'N/A'}</p><p>Category: ${p.categories || 'N/A'}</p><p>Qty: ${p.quantity || 'N/A'}</p><img src="${p.image_url || ''}" style="max-width:200px;max-height:200px;" onerror="this.style.display='none'">`;
+      div.classList.remove('hidden');
+      document.getElementById('scanProductName').value = p.product_name || '';
+      document.getElementById('scanBarcode').value = code;
+      document.getElementById('scanCategory').value = (p.categories || '').split(',')[0] || '';
+      document.getElementById('productSaveCard').classList.remove('hidden');
+      toast('Product found!','success');
+    } else {
+      div.innerHTML = '<p>Product not found. Enter details manually.</p>'; div.classList.remove('hidden');
+      document.getElementById('scanProductName').value = 'Product ' + code;
+      document.getElementById('scanBarcode').value = code;
+      document.getElementById('productSaveCard').classList.remove('hidden');
+      toast('Not found. Enter manually.','warning');
+    }
+  } catch(e) { toast('Lookup error: ' + e.message,'error'); }
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+// ===================== PRODUCTS =====================
+async function renderProducts() {
+  const tbody = document.querySelector('#productsTable tbody'); tbody.innerHTML = '';
+  try { const rows = await tursoQuery('SELECT id,name,barcode,category,mrp,sale_price,gst_rate,stock_qty FROM products ORDER BY name');
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;">No products</td></tr>'; return; }
+    for (const r of rows) { const stockClass = r.stock_qty <= 5 ? 'stock-low' : ''; tbody.innerHTML += `<tr><td>${r.id}</td><td>${r.name}</td><td>${r.barcode||'-'}</td><td>${r.category||'-'}</td><td>₹${r.mrp}</td><td>₹${r.sale_price}</td><td>${r.gst_rate}%</td><td class="${stockClass}">${r.stock_qty}</td><td><button class="btn btn-sm btn-primary" onclick="editProduct(${r.id})">Edit</button> <button class="btn btn-sm btn-danger" onclick="deleteProduct(${r.id})">Del</button></td></tr>`; }
+  } catch(e) {}
+}
+function searchProducts() { const q = document.getElementById('productSearch').value.toLowerCase(); document.querySelectorAll('#productsTable tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none'); }
+function openProductModal(id) { document.getElementById('prodId').value = id || ''; if (!id) { document.getElementById('prodName').value=''; document.getElementById('prodBarcode').value=''; document.getElementById('prodCategory').value=''; document.getElementById('prodMRP').value=0; document.getElementById('prodPurchasePrice').value=0; document.getElementById('prodSalePrice').value=0; document.getElementById('prodStock').value=0; document.getElementById('prodMinStock').value=5; document.getElementById('prodDesc').value=''; } else { tursoQuery('SELECT * FROM products WHERE id=?',[id]).then(r => { if(r.length){const p=r[0]; document.getElementById('prodName').value=p.name; document.getElementById('prodBarcode').value=p.barcode||''; document.getElementById('prodCategory').value=p.category||''; document.getElementById('prodUnit').value=p.unit||'Pcs'; document.getElementById('prodMRP').value=p.mrp||0; document.getElementById('prodPurchasePrice').value=p.purchase_price||0; document.getElementById('prodSalePrice').value=p.sale_price||0; document.getElementById('prodGSTRate').value=p.gst_rate||18; document.getElementById('prodHSN').value=p.hsn_code||''; document.getElementById('prodStock').value=p.stock_qty||0; document.getElementById('prodMinStock').value=p.min_stock||5; document.getElementById('prodDesc').value=p.description||'';}}); } document.getElementById('productModal').classList.add('active'); }
+async function saveProduct() { const id=document.getElementById('prodId').value; const params=[document.getElementById('prodName').value, document.getElementById('prodBarcode').value, document.getElementById('prodCategory').value, document.getElementById('prodUnit').value, parseFloat(document.getElementById('prodMRP').value)||0, parseFloat(document.getElementById('prodPurchasePrice').value)||0, parseFloat(document.getElementById('prodSalePrice').value)||0, parseFloat(document.getElementById('prodGSTRate').value)||0, document.getElementById('prodHSN').value, parseFloat(document.getElementById('prodStock').value)||0, parseFloat(document.getElementById('prodMinStock').value)||5, document.getElementById('prodDesc').value]; if (!params[0]) { toast('Name required','error'); return; } if (id) { await tursoExec('UPDATE products SET name=?,barcode=?,category=?,unit=?,mrp=?,purchase_price=?,sale_price=?,gst_rate=?,hsn_code=?,stock_qty=?,min_stock=?,description=? WHERE id=?', [...params,id]); } else { await tursoExec('INSERT INTO products (name,barcode,category,unit,mrp,purchase_price,sale_price,gst_rate,hsn_code,stock_qty,min_stock,description) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', params); } closeModal('productModal'); renderProducts(); refreshBillProductSelect(); toast('Saved','success'); }
+async function deleteProduct(id) { if (!confirm('Delete?')) return; await tursoExec('DELETE FROM products WHERE id=?',[id]); renderProducts(); toast('Deleted','success'); }
+function editProduct(id) { openProductModal(id); }
+
+// ===================== BILLING =====================
+async function refreshBillProductSelect() { const sel = document.getElementById('billProductSelect'); sel.innerHTML = '<option value="">-- Select Product --</option>'; try { const rows = await tursoQuery('SELECT id,name,sale_price,gst_rate FROM products ORDER BY name'); for (const r of rows) sel.innerHTML += `<option value="${r.id}" data-rate="${r.sale_price}" data-gst="${r.gst_rate}">${r.name} (₹${r.sale_price})</option>`; } catch(e) {} }
+function fillProductDetails() { const sel = document.getElementById('billProductSelect'); const opt = sel.options[sel.selectedIndex]; if (!opt.value) return; document.getElementById('billRate').value = opt.dataset.rate || 0; document.getElementById('billGST').value = opt.dataset.gst || 18; }
+function addBillItem() { const sel = document.getElementById('billProductSelect'); const opt = sel.options[sel.selectedIndex]; if (!opt.value) { toast('Select product','error'); return; } const qty = parseFloat(document.getElementById('billQty').value)||1; const rate = parseFloat(document.getElementById('billRate').value)||0; const gstRate = parseFloat(document.getElementById('billGST').value)||0; const amount = rate * qty; const gstAmount = amount * gstRate / 100; currentBillItems.push({product_id:opt.value, name:opt.text.split('(')[0].trim(), qty, rate, amount, gst_rate: gstRate, cgst: gstAmount/2, sgst: gstAmount/2, igst:0}); renderBillItems(); }
+function renderBillItems() { const div = document.getElementById('billItemsList'); div.innerHTML = '<div class="bill-item-row header"><span>Product</span><span>Qty</span><span>Rate</span><span>Amount</span><span>GST</span><span></span></div>'; let subtotal=0, cgst=0, sgst=0; currentBillItems.forEach((item,i) => { subtotal += item.amount; cgst += item.cgst; sgst += item.sgst; div.innerHTML += `<div class="bill-item-row"><span>${item.name}</span><span>${item.qty}</span><span>₹${item.rate.toFixed(2)}</span><span>₹${item.amount.toFixed(2)}</span><span>${item.gst_rate}%</span><span><button class="btn btn-sm btn-danger" onclick="removeBillItem(${i})">×</button></span></div>`; }); document.getElementById('billSubtotal').textContent = '₹' + subtotal.toFixed(2); document.getElementById('billCGST').textContent = '₹' + cgst.toFixed(2); document.getElementById('billSGST').textContent = '₹' + sgst.toFixed(2); const grand = subtotal + cgst + sgst; document.getElementById('billGrand').textContent = '₹' + grand.toFixed(2); document.getElementById('billPaid').value = grand.toFixed(2); }
+function removeBillItem(i) { currentBillItems.splice(i,1); renderBillItems(); }
+function clearBill() { currentBillItems=[]; renderBillItems(); document.getElementById('billCustomer').value=''; document.getElementById('billPhone').value=''; }
+
+async function saveBill() {
+  if (!currentBillItems.length) { toast('Add items first','error'); return; }
+  const invNo = 'INV-' + Date.now(); const date = document.getElementById('billDate').value;
+  const customer = document.getElementById('billCustomer').value || 'Walk-in'; const phone = document.getElementById('billPhone').value || '';
+  const subtotal = currentBillItems.reduce((s,i)=>s+i.amount,0); const cgst = currentBillItems.reduce((s,i)=>s+i.cgst,0); const sgst = currentBillItems.reduce((s,i)=>s+i.sgst,0);
+  const grand = subtotal + cgst + sgst; const mode = document.getElementById('billPayment').value; const paid = parseFloat(document.getElementById('billPaid').value)||0; const status = paid >= grand ? 'Paid' : 'Partial';
+  const invResult = await tursoExec(`INSERT INTO sales_invoices (invoice_no,date,customer_name,customer_phone,total,cgst,sgst,igst,grand_total,payment_mode,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, [invNo,date,customer,phone,subtotal,cgst,sgst,0,grand,mode,status,new Date().toISOString()]);
+  const saleId = invResult.lastId;
+  const batchReqs = [];
+  for (const item of currentBillItems) {
+    batchReqs.push({sql:`INSERT INTO sale_items (sale_id,product_id,product_name,qty,rate,amount,gst_rate,cgst,sgst,igst) VALUES (?,?,?,?,?,?,?,?,?,?)`, args:[saleId,item.product_id,item.name,item.qty,item.rate,item.amount,item.gst_rate,item.cgst,item.sgst,item.igst]});
+    batchReqs.push({sql:`UPDATE products SET stock_qty = stock_qty - ? WHERE id = ?`, args:[item.qty, item.product_id]});
+  }
+  await tursoBatch(batchReqs);
+  clearBill(); renderDashboard(); renderProducts(); toast('Invoice saved!','success'); showInvoicePreview(saleId);
+}
+
+async function showInvoicePreview(saleId) {
+  try { const inv = await tursoQuery('SELECT * FROM sales_invoices WHERE id=?',[saleId]); const items = await tursoQuery('SELECT * FROM sale_items WHERE sale_id=?',[saleId]); if (!inv.length) return; const i = inv[0];
+    let html = `<div class="invoice-preview"><div class="invoice-header"><h2>${company.name||'Invoice'}</h2><p>${company.address||''}</p><p>GSTIN: ${company.gstin||'N/A'}</p></div><hr><table style="width:100%"><tr><td><strong>Invoice:</strong> ${i.invoice_no}</td><td style="text-align:right"><strong>Date:</strong> ${i.date}</td></tr><tr><td><strong>Customer:</strong> ${i.customer_name}</td><td style="text-align:right"><strong>Phone:</strong> ${i.customer_phone||'N/A'}</td></tr></table><hr><table class="invoice-table"><thead><tr><th>S.No</th><th>Product</th><th>Qty</th><th>Rate</th><th>Amount</th><th>GST</th></tr></thead><tbody>`;
+    items.forEach((it,idx) => { html += `<tr><td>${idx+1}</td><td>${it.product_name}</td><td>${it.qty}</td><td>${it.rate.toFixed(2)}</td><td>${it.amount.toFixed(2)}</td><td>${it.gst_rate}%</td></tr>`; });
+    html += `</tbody></table><div class="invoice-total"><div class="gst-row"><span>Subtotal:</span><span>₹${i.total.toFixed(2)}</span></div><div class="gst-row"><span>CGST:</span><span>₹${i.cgst.toFixed(2)}</span></div><div class="gst-row"><span>SGST:</span><span>₹${i.sgst.toFixed(2)}</span></div><div class="gst-row total"><span>Grand Total:</span><span>₹${i.grand_total.toFixed(2)}</span></div><div class="gst-row"><span>Payment:</span><span>${i.payment_mode}</span></div><div class="gst-row"><span>Status:</span><span>${i.status}</span></div></div><p style="text-align:center;margin-top:20px">Thank you!</p></div>`;
+    document.getElementById('invoicePreviewBox').innerHTML = html; document.getElementById('invoiceModal').classList.add('active');
+  } catch(e) { toast('Preview error','error'); }
+}
+function printInvoice() { window.print(); }
+function downloadPDF() { const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.text("Invoice",14,20); doc.autoTable({startY:30, html:'.invoice-preview table'}); doc.save('invoice.pdf'); }
+
+// ===================== SALES =====================
+async function renderSales() {
+  const tbody = document.querySelector('#salesTable tbody'); tbody.innerHTML = '';
+  try { const rows = await tursoQuery('SELECT s.*, COUNT(si.id) as items FROM sales_invoices s LEFT JOIN sale_items si ON s.id=si.sale_id GROUP BY s.id ORDER BY s.date DESC LIMIT 100');
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No invoices</td></tr>'; return; }
+    for (const r of rows) { const statusBadge = r.status==='Paid' ? '<span class="badge badge-success">Paid</span>' : '<span class="badge badge-warning">'+r.status+'</span>'; tbody.innerHTML += `<tr><td>${r.invoice_no}</td><td>${r.date}</td><td>${r.customer_name}</td><td>${r.items}</td><td>₹${r.grand_total.toFixed(2)}</td><td>${statusBadge}</td><td><button class="btn btn-sm btn-primary" onclick="showInvoicePreview(${r.id})">View</button></td></tr>`; }
+  } catch(e) {}
+}
+function searchSales() { const q = document.getElementById('saleSearch').value.toLowerCase(); document.querySelectorAll('#salesTable tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(q)?'':'none'); }
+
+// ===================== CUSTOMERS =====================
+async function renderCustomers() { const tbody = document.querySelector('#customersTable tbody'); tbody.innerHTML = ''; try { const rows = await tursoQuery('SELECT * FROM customers ORDER BY name'); if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No customers</td></tr>'; return; } for (const r of rows) tbody.innerHTML += `<tr><td>${r.id}</td><td>${r.name}</td><td>${r.phone||'-'}</td><td>${r.email||'-'}</td><td>${r.city||'-'}</td><td>${r.gstin||'-'}</td><td>₹${(r.current_balance||0).toFixed(2)}</td><td><button class="btn btn-sm btn-primary" onclick="editCustomer(${r.id})">Edit</button></td></tr>`; } catch(e) {} }
+function openCustomerModal() { document.getElementById('custId').value=''; document.getElementById('custName').value=''; document.getElementById('custPhone').value=''; document.getElementById('custEmail').value=''; document.getElementById('custCity').value=''; document.getElementById('custAddress').value=''; document.getElementById('custGSTIN').value=''; document.getElementById('custOpening').value=0; document.getElementById('customerModal').classList.add('active'); }
+async function saveCustomer() { const id=document.getElementById('custId').value; const params=[document.getElementById('custName').value, document.getElementById('custPhone').value, document.getElementById('custEmail').value, document.getElementById('custAddress').value, document.getElementById('custCity').value, document.getElementById('custGSTIN').value, parseFloat(document.getElementById('custOpening').value)||0, parseFloat(document.getElementById('custOpening').value)||0]; if (!params[0]) { toast('Name required','error'); return; } if (id) { await tursoExec('UPDATE customers SET name=?,phone=?,email=?,address=?,city=?,gstin=?,opening_balance=?,current_balance=? WHERE id=?', [...params,id]); } else { await tursoExec('INSERT INTO customers (name,phone,email,address,city,gstin,opening_balance,current_balance) VALUES (?,?,?,?,?,?,?,?)', params); } closeModal('customerModal'); renderCustomers(); toast('Saved','success'); }
+async function editCustomer(id) { try { const r = await tursoQuery('SELECT * FROM customers WHERE id=?',[id]); if(r.length){const c=r[0]; document.getElementById('custId').value=c.id; document.getElementById('custName').value=c.name; document.getElementById('custPhone').value=c.phone||''; document.getElementById('custEmail').value=c.email||''; document.getElementById('custAddress').value=c.address||''; document.getElementById('custCity').value=c.city||''; document.getElementById('custGSTIN').value=c.gstin||''; document.getElementById('custOpening').value=c.opening_balance||0; document.getElementById('customerModal').classList.add('active');} } catch(e) {} }
+
+// ===================== SUPPLIERS =====================
+async function renderSuppliers() { const tbody = document.querySelector('#suppliersTable tbody'); tbody.innerHTML = ''; try { const rows = await tursoQuery('SELECT * FROM suppliers ORDER BY name'); if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No suppliers</td></tr>'; return; } for (const r of rows) tbody.innerHTML += `<tr><td>${r.id}</td><td>${r.name}</td><td>${r.phone||'-'}</td><td>${r.email||'-'}</td><td>${r.city||'-'}</td><td>${r.gstin||'-'}</td><td>₹${(r.current_balance||0).toFixed(2)}</td><td><button class="btn btn-sm btn-primary" onclick="editSupplier(${r.id})">Edit</button></td></tr>`; } catch(e) {} }
+function openSupplierModal() { document.getElementById('suppId').value=''; document.getElementById('suppName').value=''; document.getElementById('suppPhone').value=''; document.getElementById('suppEmail').value=''; document.getElementById('suppCity').value=''; document.getElementById('suppAddress').value=''; document.getElementById('suppGSTIN').value=''; document.getElementById('suppOpening').value=0; document.getElementById('supplierModal').classList.add('active'); }
+async function saveSupplier() { const id=document.getElementById('suppId').value; const params=[document.getElementById('suppName').value, document.getElementById('suppPhone').value, document.getElementById('suppEmail').value, document.getElementById('suppAddress').value, document.getElementById('suppCity').value, document.getElementById('suppGSTIN').value, parseFloat(document.getElementById('suppOpening').value)||0, parseFloat(document.getElementById('suppOpening').value)||0]; if (!params[0]) { toast('Name required','error'); return; } if (id) { await tursoExec('UPDATE suppliers SET name=?,phone=?,email=?,address=?,city=?,gstin=?,opening_balance=?,current_balance=? WHERE id=?', [...params,id]); } else { await tursoExec('INSERT INTO suppliers (name,phone,email,address,city,gstin,opening_balance,current_balance) VALUES (?,?,?,?,?,?,?,?)', params); } closeModal('supplierModal'); renderSuppliers(); toast('Saved','success'); }
+async function editSupplier(id) { try { const r = await tursoQuery('SELECT * FROM suppliers WHERE id=?',[id]); if(r.length){const s=r[0]; document.getElementById('suppId').value=s.id; document.getElementById('suppName').value=s.name; document.getElementById('suppPhone').value=s.phone||''; document.getElementById('suppEmail').value=s.email||''; document.getElementById('suppAddress').value=s.address||''; document.getElementById('suppCity').value=s.city||''; document.getElementById('suppGSTIN').value=s.gstin||''; document.getElementById('suppOpening').value=s.opening_balance||0; document.getElementById('supplierModal').classList.add('active');} } catch(e) {} }
+
+// ===================== PURCHASES =====================
+async function renderPurchases() { const tbody = document.querySelector('#purchasesTable tbody'); tbody.innerHTML = ''; try { const rows = await tursoQuery('SELECT p.*, COUNT(pi.id) as items FROM purchase_invoices p LEFT JOIN purchase_items pi ON p.id=pi.purchase_id GROUP BY p.id ORDER BY p.date DESC'); if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No purchases</td></tr>'; return; } for (const r of rows) { const status = r.status==='Paid'?'<span class="badge badge-success">Paid</span>':'<span class="badge badge-warning">'+r.status+'</span>'; tbody.innerHTML += `<tr><td>${r.invoice_no}</td><td>${r.date}</td><td>${r.supplier_name}</td><td>${r.items}</td><td>₹${r.grand_total.toFixed(2)}</td><td>${status}</td><td><button class="btn btn-sm btn-primary">View</button></td></tr>`; } } catch(e) {} }
+function openPurchaseModal() { currentPOItems=[]; renderPOItems(); refreshPOSelects(); document.getElementById('purchaseModal').classList.add('active'); }
+async function refreshPOSelects() { const ps = document.getElementById('poSupplier'); const pp = document.getElementById('poProduct'); if (ps) { ps.innerHTML = '<option value="">-- Select --</option>'; try { const rows = await tursoQuery('SELECT id,name FROM suppliers ORDER BY name'); for (const r of rows) ps.innerHTML += `<option value="${r.id}">${r.name}</option>`; } catch(e) {} } if (pp) { pp.innerHTML = '<option value="">-- Select --</option>'; try { const rows = await tursoQuery('SELECT id,name,purchase_price FROM products ORDER BY name'); for (const r of rows) pp.innerHTML += `<option value="${r.id}" data-rate="${r.purchase_price}">${r.name} (₹${r.purchase_price})</option>`; } catch(e) {} } }
+function addPOItem() { const sel=document.getElementById('poProduct'); const opt=sel.options[sel.selectedIndex]; if(!opt.value){toast('Select product','error');return;} const qty=parseFloat(document.getElementById('poQty').value)||1; const rate=parseFloat(document.getElementById('poRate').value)||0; currentPOItems.push({product_id:opt.value,name:opt.text.split('(')[0].trim(),qty,rate,amount:qty*rate}); renderPOItems(); }
+function renderPOItems() { const div=document.getElementById('poItemsList'); div.innerHTML='<div class="bill-item-row header"><span>Product</span><span>Qty</span><span>Rate</span><span>Amount</span><span></span></div>'; let total=0; currentPOItems.forEach((it,i)=>{total+=it.amount; div.innerHTML+=`<div class="bill-item-row"><span>${it.name}</span><span>${it.qty}</span><span>₹${it.rate.toFixed(2)}</span><span>₹${it.amount.toFixed(2)}</span><span><button class="btn btn-sm btn-danger" onclick="currentPOItems.splice(${i},1);renderPOItems()">×</button></span></div>`;}); document.getElementById('poGrandTotal').value=total.toFixed(2); }
+async function savePurchase() { if(!currentPOItems.length){toast('Add items','error');return;} const invNo='PO-'+Date.now(); const date=document.getElementById('poDate').value; const suppSel=document.getElementById('poSupplier'); const suppName=suppSel.options[suppSel.selectedIndex].text; const suppId=suppSel.value; const total=parseFloat(document.getElementById('poGrandTotal').value)||0; const invResult = await tursoExec(`INSERT INTO purchase_invoices (invoice_no,date,supplier_id,supplier_name,total,cgst,sgst,igst,grand_total,status) VALUES (?,?,?,?,?,?,?,?,?,?)`, [invNo,date,suppId,suppName,total,0,0,0,total,'Pending']); const poId = invResult.lastId; const batchReqs=[]; for(const it of currentPOItems){ batchReqs.push({sql:`INSERT INTO purchase_items (purchase_id,product_id,product_name,qty,rate,amount,gst_rate) VALUES (?,?,?,?,?,?,?)`, args:[poId,it.product_id,it.name,it.qty,it.rate,it.amount,0]}); batchReqs.push({sql:`UPDATE products SET stock_qty = stock_qty + ? WHERE id = ?`, args:[it.qty,it.product_id]}); } await tursoBatch(batchReqs); closeModal('purchaseModal'); renderPurchases(); renderProducts(); toast('Purchase saved!','success'); }
+
+// ===================== ACCOUNTS =====================
+async function renderLedgers() { const tbody = document.querySelector('#ledgersTable tbody'); tbody.innerHTML = ''; try { const rows = await tursoQuery('SELECT * FROM accounts ORDER BY group_name,name'); if (!rows.length) return; for (const r of rows) { const debit = await tursoQuery(`SELECT COALESCE(SUM(amount),0) as total FROM vouchers WHERE from_account=?`,[r.name]); const credit = await tursoQuery(`SELECT COALESCE(SUM(amount),0) as total FROM vouchers WHERE to_account=?`,[r.name]); const balance = (r.opening_balance||0) + (debit[0]?.total||0) - (credit[0]?.total||0); tbody.innerHTML += `<tr><td>${r.name}</td><td>${r.group_name}</td><td>₹${(r.opening_balance||0).toFixed(2)}</td><td>₹${(debit[0]?.total||0).toFixed(2)}</td><td>₹${(credit[0]?.total||0).toFixed(2)}</td><td>₹${balance.toFixed(2)}</td></tr>`; } } catch(e) {} }
+
+function openVoucherModal() { document.getElementById('voucherModal').classList.add('active'); updateVoucherUI(); refreshVoucherAccounts(); }
+async function refreshVoucherAccounts() { for (const id of ['voucherFrom','voucherTo']) { const sel = document.getElementById(id); if (!sel) continue; sel.innerHTML = ''; try { const rows = await tursoQuery('SELECT name FROM accounts ORDER BY name'); for (const r of rows) sel.innerHTML += `<option value="${r.name}">${r.name}</option>`; } catch(e) {} } }
+function updateVoucherUI() { const type=document.getElementById('voucherType').value; if(type==='Receipt'){document.getElementById('fromLabel').textContent='From (Debtor/Cash)';document.getElementById('toLabel').textContent='To Account';} else if(type==='Payment'){document.getElementById('fromLabel').textContent='From Account';document.getElementById('toLabel').textContent='To (Creditor/Expense)';} else {document.getElementById('fromLabel').textContent='Debit Account';document.getElementById('toLabel').textContent='Credit Account';} }
+async function saveVoucher() { const type=document.getElementById('voucherType').value; const date=document.getElementById('voucherDate').value; const fromAcc=document.getElementById('voucherFrom').value; const toAcc=document.getElementById('voucherTo').value; const amount=parseFloat(document.getElementById('voucherAmount').value)||0; const ref=document.getElementById('voucherRef').value; const narr=document.getElementById('voucherNarration').value; if(!amount){toast('Enter amount','error');return;} const vNo=type.substring(0,3).toUpperCase()+'-'+Date.now(); await tursoExec(`INSERT INTO vouchers (voucher_no,date,type,from_account,to_account,amount,narration,ref_no) VALUES (?,?,?,?,?,?,?,?)`, [vNo,date,type,fromAcc,toAcc,amount,narr,ref]); closeModal('voucherModal'); renderVouchers(); renderLedgers(); toast('Voucher saved!','success'); }
+async function renderVouchers(filterType) { const tbody=document.querySelector('#vouchersTable tbody'); tbody.innerHTML=''; try { let sql = 'SELECT * FROM vouchers ORDER BY date DESC'; if (filterType) sql = `SELECT * FROM vouchers WHERE type='${filterType}' ORDER BY date DESC`; const rows = await tursoQuery(sql); if (!rows.length) { tbody.innerHTML='<tr><td colspan="7" style="text-align:center;">No vouchers</td></tr>'; return; } for (const r of rows) tbody.innerHTML+=`<tr><td>${r.voucher_no}</td><td>${r.date}</td><td><span class="badge badge-info">${r.type}</span></td><td>${r.from_account}</td><td>${r.to_account}</td><td>₹${r.amount.toFixed(2)}</td><td>${r.narration||'-'}</td></tr>`; } catch(e) {} }
+
+// ===================== GST =====================
+async function generateGSTReport() { const from=document.getElementById('gstFromDate').value; const to=document.getElementById('gstToDate').value; try { const r = await tursoQuery('SELECT COUNT(*) as cnt, COALESCE(SUM(total),0) as total, COALESCE(SUM(cgst),0) as cgst, COALESCE(SUM(sgst),0) as sgst, COALESCE(SUM(igst),0) as igst, COALESCE(SUM(grand_total),0) as grand FROM sales_invoices WHERE date BETWEEN ? AND ?', [from,to]); const d = r[0]||{}; document.getElementById('gstSummary').innerHTML = `<div class="gst-card"><h4>Invoices</h4><div class="value">${d.cnt||0}</div></div><div class="gst-card"><h4>Taxable</h4><div class="value">₹${(d.total||0).toFixed(2)}</div></div><div class="gst-card"><h4>CGST</h4><div class="value">₹${(d.cgst||0).toFixed(2)}</div></div><div class="gst-card"><h4>SGST</h4><div class="value">₹${(d.sgst||0).toFixed(2)}</div></div><div class="gst-card"><h4>Total Tax</h4><div class="value">₹${((d.cgst||0)+(d.sgst||0)+(d.igst||0)).toFixed(2)}</div></div><div class="gst-card"><h4>Grand</h4><div class="value">₹${(d.grand||0).toFixed(2)}</div></div>`; const tbody=document.querySelector('#gstr1Table tbody'); tbody.innerHTML=''; const rows = await tursoQuery('SELECT date,invoice_no,customer_name,total,cgst,sgst,igst,grand_total FROM sales_invoices WHERE date BETWEEN ? AND ? ORDER BY date', [from,to]); if (!rows.length) { tbody.innerHTML='<tr><td colspan="8" style="text-align:center;">No data</td></tr>'; return; } for (const r of rows) tbody.innerHTML+=`<tr><td>${r.date}</td><td>${r.invoice_no}</td><td>${r.customer_name}</td><td>₹${r.total.toFixed(2)}</td><td>₹${r.cgst.toFixed(2)}</td><td>₹${r.sgst.toFixed(2)}</td><td>₹${r.igst.toFixed(2)}</td><td>₹${r.grand_total.toFixed(2)}</td></tr>`; } catch(e){toast('GST error','error');} }
+
+// ===================== REPORTS =====================
+async function generateSalesReport() { const from=document.getElementById('rptFrom').value; const to=document.getElementById('rptTo').value; const ctx=document.getElementById('reportChart'); if(!ctx)return; try { const rows = await tursoQuery('SELECT date, SUM(grand_total) as total FROM sales_invoices WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date', [from,to]); const labels=[],data=[]; for (const r of rows) { labels.push(r.date); data.push(r.total); } if(reportChart)reportChart.destroy(); reportChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Daily Sales',data,backgroundColor:'#667eea'}]},options:{responsive:true,maintainAspectRatio:false}}); }catch(e){} }
+async function generateStockReport() { const tbody=document.querySelector('#stockReportTable tbody'); tbody.innerHTML=''; try { const rows = await tursoQuery('SELECT name,category,mrp,stock_qty,purchase_price FROM products ORDER BY name'); if(!rows.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;">No data</td></tr>';return;} for(const r of rows){ const val=(r.stock_qty||0)*(r.purchase_price||0); tbody.innerHTML+=`<tr><td>${r.name}</td><td>${r.category||'-'}</td><td>₹${r.mrp}</td><td>${r.stock_qty}</td><td>₹${val.toFixed(2)}</td></tr>`; } }catch(e){} }
+
+// ===================== STOCK =====================
+async function refreshStockProductSelect() { const sel = document.getElementById('stockProduct'); if (!sel) return; sel.innerHTML = '<option value="">-- Select --</option>'; try { const rows = await tursoQuery('SELECT id,name FROM products ORDER BY name'); for (const r of rows) sel.innerHTML += `<option value="${r.id}">${r.name}</option>`; } catch(e) {} }
+async function addStockEntry() { const prodSel=document.getElementById('stockProduct'); const prodId=prodSel.value; const prodName=prodSel.options[prodSel.selectedIndex].text; const type=document.getElementById('stockType').value; const qty=parseFloat(document.getElementById('stockQty').value)||0; const ref=document.getElementById('stockRef').value; if(!prodId){toast('Select product','error');return;} await tursoExec(`INSERT INTO stock_journal (date,product_id,product_name,type,qty,ref_no,notes) VALUES (date('now'),?,?,?,?,?,?)`,[prodId,prodName,type,qty,ref,'']); if(type==='Inward') await tursoExec('UPDATE products SET stock_qty = stock_qty + ? WHERE id = ?',[qty,prodId]); else if(type==='Outward') await tursoExec('UPDATE products SET stock_qty = stock_qty - ? WHERE id = ?',[qty,prodId]); renderStockJournal(); renderProducts(); toast('Stock entry saved','success'); }
+async function renderStockJournal() { const tbody=document.querySelector('#stockJournalTable tbody'); tbody.innerHTML=''; try { const rows = await tursoQuery('SELECT * FROM stock_journal ORDER BY date DESC LIMIT 50'); if(!rows.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;">No entries</td></tr>';return;} for(const r of rows) tbody.innerHTML+=`<tr><td>${r.date}</td><td>${r.product_name}</td><td><span class="badge ${r.type==='Inward'?'badge-success':'badge-warning'}">${r.type}</span></td><td>${r.qty}</td><td>${r.ref_no||'-'}</td></tr>`; }catch(e){} }
+
+// ===================== EXPORT =====================
+async function exportData() {
+  try { const products = await tursoQuery('SELECT * FROM products'); const customers = await tursoQuery('SELECT * FROM customers'); const sales = await tursoQuery('SELECT * FROM sales_invoices');
+    let csv = 'PRODUCTS\nID,Name,Barcode,Category,MRP,Sale Price,Stock\n'; for (const p of products) csv += `${p.id},"${p.name}","${p.barcode||''}","${p.category||''}",${p.mrp},${p.sale_price},${p.stock_qty}\n`; csv += '\nCUSTOMERS\nID,Name,Phone,City,Balance\n'; for (const c of customers) csv += `${c.id},"${c.name}","${c.phone||''}","${c.city||''}",${c.current_balance||0}\n`; csv += '\nSALES\nInvoice,Date,Customer,Total,Status\n'; for (const s of sales) csv += `"${s.invoice_no}","${s.date}","${s.customer_name}",${s.grand_total},${s.status}\n`;
+    const blob = new Blob([csv], {type: 'text/csv'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'aierp_export_' + new Date().toISOString().split('T')[0] + '.csv'; a.click(); URL.revokeObjectURL(url); toast('Exported!','success');
+  } catch(e) { toast('Export failed','error'); }
+}
+
+// ===================== UTILS =====================
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function toast(msg, type) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast ' + (type||'info'); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); }
+document.querySelectorAll('.modal-overlay').forEach(ov => { ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('active'); }); });
+</script>
+</body>
+</html>
